@@ -27,7 +27,7 @@ import pandas as pd
 from matplotlib.ticker import MultipleLocator
 
 from jackknife import jk_series_error
-from plot_style import (A_COLORS, A_LABEL, CONT_SYMBOL, XLABEL_NU, YLABEL_I, YLABEL_M,
+from plot_style import (A_COLORS, A_LABEL, CONT_SYMBOL, NU_MAX, XLABEL_NU, YLABEL_I, YLABEL_M,
                         a_label, apply as apply_style)
 
 apply_style()            # no-red default colour cycle
@@ -75,6 +75,7 @@ def load_I():
     """{fm: (W, {model: (mean[n_W], sigma[n_W])})} from Projected_I_smooth.csv."""
     d = pd.read_csv(os.path.join(DATA_DIR, 'Projected_I_smooth.csv'))
     d['W'] = d.W.round(1)
+    d = d[d.W <= NU_MAX]          # display range; values at nu <= NU_MAX are unchanged
     out = {}
     for fm, g in d.groupby('FM'):
         stats = {}
@@ -92,6 +93,7 @@ def load_M():
     """{fm: DataFrame P, W, Mean_M_<m>, Err_M_<m>} from Real_data_projected_v2.csv."""
     d = pd.read_csv(os.path.join(DATA_DIR, 'Real_data_projected_v2.csv'))
     d['W'] = d.W.round(1)
+    d = d[d.W <= NU_MAX]          # display range; values at nu <= NU_MAX are unchanged
     out = {}
     for fm, g in d.groupby('FM'):
         parts = []
@@ -204,6 +206,7 @@ def load_real():
     (the real rows are jackknife samples, so sigma_JK = sqrt(N-1) * std, as in Data/2026/Images)."""
     d = pd.read_csv(REAL_CSV, usecols=['FM', 'P', 'Exp', 'W', 'M'])
     d['W'] = d.W.round(1)
+    d = d[d.W <= NU_MAX]          # display range; values at nu <= NU_MAX are unchanged
     g = d.groupby(['FM', 'P', 'W']).M
     return pd.DataFrame({'Mean_M': g.mean(), 'Err_M': g.agg(jk_series_error)}).reset_index()
 

@@ -18,6 +18,7 @@ NO_RED_CYCLE = ['#0072b2', '#e69f00', '#009e73', '#8a3ffc', '#56b4e9',
 YLABEL_I = r'$\Delta\mathfrak{M}_g(\nu)$'
 YLABEL_M = r'$\mathfrak{M}(\nu,P)$'
 XLABEL_NU = r'Ioffe time $\nu$'
+NU_MAX = 15.0            # figures show nu <= NU_MAX (the extrapolation itself runs to 20)
 CONT_SYMBOL = r'\Delta\mathfrak{M}_g^{(0)}'                # continuum value, as in the paper
 
 
