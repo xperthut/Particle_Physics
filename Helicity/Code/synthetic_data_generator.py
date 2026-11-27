@@ -322,7 +322,7 @@ def plot_I_omega(df_I):
     for fm in sorted(df_I.FM.unique()):
         plt.plot(df_I[df_I.FM == fm].W, df_I[df_I.FM == fm].I, '-', label=f'FM={fm / 100:.2f}')
     plt.xlabel(r'$\omega$')
-    plt.ylabel(r'$\Delta \mathcal{I}(\omega)$')
+    plt.ylabel(r'$\Delta\mathfrak{M}_g(\omega)$')
     plt.legend()
     plt.savefig(os.path.join(IMG_DIR, 'I(w)_estimated.png'), format='png', dpi=PLOT_DPI)
     plt.close()

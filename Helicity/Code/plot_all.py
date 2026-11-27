@@ -6,9 +6,10 @@ wrote.  Before a figure is drawn every input file is checked; a figure with
 missing inputs is skipped (the missing files are listed) and the rest still run.
 
 Figures (all written to Data/2026/Images/):
-    real_diagnostics   real_M_jackknife, mean_median_and_qq, Mean_vs_W_FM_*, Std_vs_W_FM_*
+    real_diagnostics   real_M_jackknife, mean_median_and_qq, Mean_vs_W, Std_vs_W (3 columns, one per a)
     real_M_jk_by_FM    real_M_jk_by_FM                 (real M +- sigma_JK, FM panels side by side)
     real_vs_synthetic  M_real_vs_synthetic_FM_*[_full]
+    real_vs_synthetic_combined  M_real_vs_synthetic_combined[_full] (3 columns, one per a)
     I_estimated        I(w)_estimated
     model_selection    model_selection_FM_*
     M_curves           M_curves_<best form>
@@ -50,6 +51,8 @@ matplotlib.use("Agg")            # script context: render to files, no display
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.figure import Figure
+from matplotlib.text import Text
 
 # synthetic_data_generator sets figure.figsize / font.size on import; keep that
 # style for its own figures only, as when it is run on its own
@@ -62,6 +65,44 @@ import continuum_I_jackknife as cij
 import continuum_M_extrapolation as cme
 import model_selection as ms
 import test_error as te
+import plot_style
+
+plot_style.apply()               # no-red default colour cycle (a colours are fixed per FM)
+
+# --------------------------------------------------------------------------- FM -> a on the figures
+# The labels are written by the pipeline modules as "FM=9" etc.; every figure saved
+# from here has its text rewritten to the paper's notation just before saving:
+# ensemble names (a09m310, ...), Ioffe time nu instead of omega, momentum label P.
+A_LABEL = plot_style.A_LABEL
+_A_WITH_FM = re.compile(r'\$a=[\d.]+\$ fm \(FM=(\d+)\)')       # "$a=0.089$ fm (FM=9)"
+_FM = re.compile(r'\bFM\s*=\s*(\d+(?:\.\d+)?)')                # "FM=9", "FM=0.09"
+
+
+def _a_of(v):
+    """Ensemble name (a09m310, ...) for FM=9 / FM=0.09 etc."""
+    v = float(v)
+    fm = int(round(v * 100)) if v < 1 else int(v)
+    return plot_style.ENSEMBLE.get(fm, f'$a$={fm / 100:.2f} fm')
+
+
+def fm_to_a(text):
+    text = _A_WITH_FM.sub(lambda m: _a_of(m.group(1)), text)
+    return _FM.sub(lambda m: _a_of(m.group(1)), text)
+
+
+_savefig = Figure.savefig
+
+
+def _savefig_a(fig, *args, **kwargs):
+    for t in fig.findobj(Text):
+        s = t.get_text()
+        new = plot_style.to_paper(fm_to_a(s) if 'FM' in s else s)   # paper notation
+        if new != s:
+            t.set_text(new)
+    return _savefig(fig, *args, **kwargs)
+
+
+Figure.savefig = _savefig_a
 
 DATA_DIR = '../Data/2026'
 IMG_DIR = os.path.join(DATA_DIR, 'Images')
@@ -102,16 +143,89 @@ def plot_real_M_jk_by_FM():
     for ax, fm in zip(axes, fms):
         s = stats[stats.FM == fm]
         for p, g in s.groupby('P'):
-            ax.errorbar(g.W, g['mean'], yerr=g.err, fmt='o-', ms=4, capsize=3, label=f'$p_z$={p}')
+            ax.errorbar(g.W, g['mean'], yerr=g.err, fmt='o-', ms=4, capsize=3, label=f'$P$={p}')
         ax.axhline(0, color='grey', lw=0.5)
-        ax.set_title(f'FM={fm}  (N={s.N.iloc[0]} configs)')
-        ax.set_xlabel(r'$\omega$')
+        ax.set_title(f'{plot_style.a_label(fm)}  (N={s.N.iloc[0]} configs)')
+        ax.set_xlabel(r'$\nu$')
         ax.grid(alpha=0.3)
-    axes[0].set_ylabel(r'$\mathfrak{M}(\omega) \pm \sigma_{JK}$')
+    axes[0].set_ylabel(r'$\mathfrak{M}(\nu,P) \pm \sigma_{JK}$')
     axes[0].legend()
     fig.tight_layout()
     out = os.path.join(IMG_DIR, 'real_M_jk_by_FM.png')
     fig.savefig(out, dpi=200)
+    print(f'plot -> {out}')
+
+
+PANEL_RC = {'font.size': 14}
+
+
+def plot_by_p_3col(df, col, ylabel, name):
+    """``col`` (Mean_M / Std_M) vs omega per P with its linear fit, one panel per a
+    (3 columns, one figure) -- the per-FM figures of sdg._plot_by_p side by side."""
+    fms = sorted(df.FM.unique())
+    with matplotlib.rc_context(PANEL_RC):
+        fig, axes = plt.subplots(1, len(fms), figsize=(8 * len(fms), 7), squeeze=False)
+        for ax, fm in zip(axes[0], fms):
+            df_g = sdg.real_mean_M(df[df.W > 0], fm)
+            for p in sorted(df_g.P.unique()):
+                t = df_g[df_g.P == p].sort_values('W')
+                w, y = t['W'].to_numpy(dtype=float), t[col].to_numpy(dtype=float)
+                line, = ax.plot(w, y, 'o', label=fr'$P$={p}')
+                r2, coeffs = sdg._poly_r2(w, y, 1)
+                if coeffs is not None:
+                    ax.plot(w, np.polyval(coeffs, w), '--', color=line.get_color(), lw=1,
+                            label=fr'linear fit ($R^2$={r2:.3f})')
+            ax.set_title(plot_style.a_label(fm))
+            ax.set_xlabel(r'$\nu$')
+            ax.set_ylabel(ylabel)
+            ax.legend(fontsize=9, ncol=2)
+        fig.tight_layout()
+        out = os.path.join(IMG_DIR, f'{name}.png')
+        fig.savefig(out, dpi=sdg.PLOT_DPI)
+        plt.close(fig)
+    print(f'plot -> {out}')
+
+
+def plot_real_vs_synthetic_3col(full_range=False):
+    """Real mean M (+- std over Exp) vs the synthetic M(omega) of new_M.csv, all P on one
+    axis, one panel per a (3 columns): synthetic_data_generator_abg's
+    M_real_vs_synthetic_combined_FM_* side by side.  Title: fitted alpha, beta, gamma."""
+    df = pd.read_csv(REAL)
+    new_M = pd.read_csv(data('new_M.csv'))
+    abg = pd.read_csv(data('optimal_alpha_beta.csv')).set_index('FM')
+    fms = sorted(df.FM.unique())
+    colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+    with matplotlib.rc_context(PANEL_RC):
+        fig, axes = plt.subplots(1, len(fms), figsize=(8 * len(fms), 7), squeeze=False)
+        for ax, fm in zip(axes[0], fms):
+            df_g = sdg.real_mean_M(df, fm)
+            est = new_M[new_M.FM == fm]
+            w_max = df_g.W.max()
+            for k, p in enumerate(sorted(df_g.P.unique())):
+                c = colors[k % len(colors)]
+                r = df_g[df_g.P == p].sort_values('W')
+                s = est[est.P == p].sort_values('W')
+                if not full_range:
+                    s = s[s.W <= w_max * 1.15]
+                ax.plot(s.W, s.Est_M, '-', color=c, lw=2, label=fr'synthetic $P$={p}')
+                ax.errorbar(r.W, r.Mean_M, yerr=r.Std_M, fmt='^', color=c, ms=6, capsize=3,
+                            label=fr'lattice $P$={p}')
+            if not full_range:
+                ax.set_xlim(-0.2, w_max * 1.15)
+            title = plot_style.a_label(fm)
+            if fm in abg.index:
+                g = abg.loc[fm]
+                title += fr'   $\alpha$={g.alpha:.3g}, $\beta$={g.beta:.3g}'
+                if g.get('gamma', 0):
+                    title += fr', $\gamma$={g.gamma:.3g}'
+            ax.set_title(title, fontsize=13)
+            ax.set_xlabel(r'$\nu$')
+            ax.set_ylabel(plot_style.YLABEL_M)
+            ax.legend(fontsize=9, ncol=2)
+        fig.tight_layout()
+        out = os.path.join(IMG_DIR, f'M_real_vs_synthetic_combined{"_full" if full_range else ""}.png')
+        fig.savefig(out, dpi=sdg.PLOT_DPI)
+        plt.close(fig)
     print(f'plot -> {out}')
 
 
@@ -121,8 +235,12 @@ def jobs_synthetic():
         with matplotlib.rc_context(SDG_RC):
             sdg.plot_real_jackknife(df)
             sdg.plot_mean_median_and_qq(df)
-            sdg.plot_mean_vs_w(df)
-            sdg.plot_std_vs_w(df)
+        plot_by_p_3col(df, 'Mean_M', 'mean(M)', 'Mean_vs_W')
+        plot_by_p_3col(df, 'Std_M', 'std(M)', 'Std_vs_W')
+
+    def real_vs_synthetic_combined():
+        for full in (False, True):
+            plot_real_vs_synthetic_3col(full_range=full)
 
     def real_vs_synthetic():
         df = pd.read_csv(REAL)
@@ -146,6 +264,8 @@ def jobs_synthetic():
         Job('real_M_jk_by_FM', 'real_M_jk_by_FM', [REAL], plot_real_M_jk_by_FM),
         Job('real_vs_synthetic', 'real_vs_synthetic',
             [REAL, data('new_M.csv'), data('model_selection_summary.csv')], real_vs_synthetic),
+        Job('real_vs_synthetic_combined', 'real_vs_synthetic_combined',
+            [REAL, data('new_M.csv'), data('optimal_alpha_beta.csv')], real_vs_synthetic_combined),
         Job('I_estimated', 'I_estimated', [data('I_omega_estimated.csv')], I_estimated),
     ]
 
@@ -340,7 +460,8 @@ def jobs_continuum():
 
 # --------------------------------------------------------------------------- driver
 
-GROUPS = ['real_diagnostics', 'real_M_jk_by_FM', 'real_vs_synthetic', 'I_estimated', 'model_selection', 'M_curves',
+GROUPS = ['real_diagnostics', 'real_M_jk_by_FM', 'real_vs_synthetic',
+          'real_vs_synthetic_combined', 'I_estimated', 'model_selection', 'M_curves',
           'projected_I', 'best_model_I', 'I_all_FM', 'continuum', 'continuum_jk',
           'continuum_model_sys', 'continuum_M']
 

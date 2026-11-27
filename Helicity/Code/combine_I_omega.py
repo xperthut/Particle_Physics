@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 # categorical slots 1-3 of the dataviz reference palette, in fixed order
-FM_COLORS = ['#2a78d6', '#eb6834', '#1baf7a']
+FM_COLORS = ['#2a78d6', '#e69f00', '#009e73']
 FM_MARKERS = ['o', 's', '^']     # secondary encoding so identity is not color-alone
 
 
@@ -58,7 +58,7 @@ def plot(df, w_real, model, variant, out_png):
                     marker=mk, markevery=10, ms=8)
 
     ax.set_xlabel(r'$\omega$')
-    ax.set_ylabel(r'$\Delta\mathcal{I}_g(\omega)$')
+    ax.set_ylabel(r'$\Delta\mathfrak{M}_g(\omega)$')
     ax.set_title(f'{model} reconstruction ({variant}): solid = within real-data '
                  r'$\omega$ range, dashed = extrapolation', fontsize=10)
     ax.grid(True, color='0.9', lw=0.8)

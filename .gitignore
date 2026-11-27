@@ -48,6 +48,7 @@ Helicity/*
 # Trained models and other model artifacts are never uploaded.
 model/
 Model/
+Helicity/Report/
 
 # Claude Code
 CLAUDE.md

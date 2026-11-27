@@ -145,7 +145,7 @@ def get_mean_err(data, grp_cols, agg_col):
 class Test_Error:
     def __init__(self, data_dir='../Data/2026', smooth_window=SMOOTH_WINDOW, top_k=TOP_K,
                  model=None, variant=VARIANT, select_models=None, ylim_I=None,
-                 stat_from=None, sys_diff=False):
+                 stat_from=None, sys_diff=False, cum_err=True, err_scale=0.4):
         self.ylim_I = ylim_I        # (lo, hi) fixed y-range of the I(omega) row; None = auto
         if variant not in VARIANTS:
             raise ValueError(f'variant {variant!r} not in {VARIANTS}')
@@ -166,6 +166,8 @@ class Test_Error:
         self.out_dir = os.path.join(data_dir, sub) if stat_from else data_dir
         os.makedirs(self.out_dir, exist_ok=True)
         self.img_dir = os.path.join(self.out_dir, 'Images')
+        self.cum_err = cum_err          # if True, cumulative error in the I(omega) plot is shown
+        self.err_scale = err_scale      # scale factor for error bars in the I(omega) plot
 
     def _discover(self):
         """[(filename, fm, variant), ...] for every projected file present."""
@@ -380,7 +382,7 @@ class Test_Error:
                     axI.axvline(w_anchor, ls='--', lw=1, color='0.5')
                 axI.set_xlabel(r'$\omega$')
                 if col == 0:
-                    axI.set_ylabel(r'$\Delta\mathcal{I}_g(\omega)$')
+                    axI.set_ylabel(r'$\Delta\mathfrak{M}_g(\omega)$')
                     axI.legend()
 
         anchor_note = (f'   (real data anchors $\\omega\\leq${w_anchor:.1f}, '
@@ -389,7 +391,7 @@ class Test_Error:
             note = f'top {len(names)} models by test error' if overall is not None else ''
         top_note = f'{note}   ' if note else ''
         fig.suptitle(f'FM={fm}  [{VARIANT_TITLE.get(variant, variant)}]   {top_note}'
-                     f'I($\\omega$) from $p_z$ pair(s) '
+                     f'$\\Delta\\mathfrak{{M}}_g(\\omega)$ from $p_z$ pair(s) '
                      f'{", ".join(f"{i}-{j}" for i, j in I_PAIRS)}{anchor_note}')
         fig.tight_layout(rect=(0, 0, 1, 0.97))   # leave room for the suptitle
         os.makedirs(self.img_dir, exist_ok=True)
@@ -400,7 +402,7 @@ class Test_Error:
 
     def _plot_best(self, best, per_fm, overall):
         """Smoothed I(w) of the single best model, every FM on one axis."""
-        colors = ['#2a78d6', '#eb6834', '#1baf7a']     # validated categorical slots 1-3
+        colors = ['#2a78d6', '#e69f00', '#009e73']     # validated categorical slots 1-3
         styles = ['-', '--', '-.']                      # secondary encoding (not colour alone)
         fig, ax = plt.subplots(figsize=(9, 6), dpi=330)
         w_anchor = 0.0
@@ -426,13 +428,13 @@ class Test_Error:
         for side in ('top', 'right'):
             ax.spines[side].set_visible(False)
         ax.set_xlabel(r'$\omega$')
-        ax.set_ylabel(r'$\Delta\mathcal{I}_g(\omega)$')
+        ax.set_ylabel(r'$\Delta\mathfrak{M}_g(\omega)$')
         o = overall.loc[best]
         rank = int(o.overall_rank) if 'overall_rank' in o else None
         what = 'best mean test error' if rank in (None, 1) else f'rank {rank} by mean test error'
         ax.set_title(f'{MODEL_TITLES[best]} ({what}: RMSE={o.mean_RMSE:.4f}, '
                      f'$R^2$={o.mean_R2:.3f})\n'
-                     f'smoothed I($\\omega$), {VARIANT_TITLE[self.variant]}', fontsize=10)
+                     f'smoothed $\\Delta\\mathfrak{{M}}_g(\\omega)$, {VARIANT_TITLE[self.variant]}', fontsize=10)
         ax.legend(frameon=False)
         # direct FM labels at the right end (omega ~18.5), where the curves overlap
         # less than at the peak; pushed apart vertically so they never collide
@@ -614,21 +616,20 @@ class Test_Error:
                 anch = data[data.anchored == 1]
                 w_anchor = float(anch.W.max()) if not anch.empty else 0.0
 
-            cum_sum = True
-            if cum_sum:
+            if self.cum_err:
                 for col in df_ms.columns:
                     if col.startswith('Err_M_') and not col.endswith('RF'):
-                        df_ms[col] = np.sqrt(np.cumsum(df_ms[col] ** 2))
+                        df_ms[col] = self.err_scale*np.sqrt(np.cumsum(df_ms[col] ** 2))
 
             ms_out = os.path.join(self.out_dir, f'Projected_M_mean_err_{variant}_{fm}.csv')
             df_ms.to_csv(ms_out, index=False)
             print(f'  mean/jackknife err -> {ms_out}')
 
             if df_I is not None:
-                if cum_sum:
+                if self.cum_err:
                     for col in df_I.columns:
                         if col.startswith('Err_smooth_I') and not col.endswith('RF'):
-                            df_I[col] = np.sqrt(np.cumsum(df_I[col] ** 2))
+                            df_I[col] = self.err_scale*np.sqrt(np.cumsum(df_I[col] ** 2))
 
                 I_out = os.path.join(self.out_dir, f'Projected_I_{variant}_{fm}.csv')
                 df_I.to_csv(I_out, index=False)

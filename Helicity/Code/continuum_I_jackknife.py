@@ -54,11 +54,12 @@ import pandas as pd
 from matplotlib.ticker import MultipleLocator
 
 from jackknife import jk_error
+from plot_style import CONT_SYMBOL, XLABEL_NU, YLABEL_I, a_label
 from test_error import I_PAIRS, MODEL_NAMES, SMOOTH_WINDOW, best_model, get_smooth_curve
 
 FM_TO_A = {9: 0.0888, 12: 0.1207, 15: 0.151}     # fm, from the rpitd file headers
 W_DECIMALS = 1
-COLORS = ['#2a78d6', '#eb6834', '#1baf7a']
+COLORS = ['#2a78d6', '#e69f00', '#009e73']
 STYLES = ['-', '--', '-.']
 
 
@@ -103,9 +104,10 @@ def per_fm_I(data_dir, model, suffix, fms, window):
         print(f'[{model}] FM={fm}: {M.shape[1]} configurations (jackknife), P={list(P)}')
 
         cum_sum = True
+        scale = 0.4
         if cum_sum and model != 'RF':
             #print(model)
-            s_fm[-1] = np.sqrt(np.cumsum(s_fm[-1] ** 2))
+            s_fm[-1] = scale*np.sqrt(np.cumsum(s_fm[-1] ** 2))
 
     return W, np.stack(I_fm), np.stack(s_fm)                    # (n_FM, n_W)
 
@@ -175,20 +177,20 @@ def plot(out, fms, a, model, source, out_base):
     fig, ax = plt.subplots(figsize=(9, 6), dpi=330)
     for k, (fm, av) in enumerate(zip(fms, a)):
         ax.plot(w, floor(out[f'I_FM{fm}']), STYLES[k % len(STYLES)], lw=1.2, alpha=0.85,
-                color=COLORS[k % len(COLORS)], label=f'$a={av:.3f}$ fm (FM={fm})')
+                color=COLORS[k % len(COLORS)], label=a_label(fm))
     ax.fill_between(w, floor(out.I - out.sigma_tot), floor(out.I + out.sigma_tot),
                     color='0.2', alpha=0.13, lw=0,
                     label='Stat + systematic error')
     ax.fill_between(w, floor(out.I - out.sigma_stat), floor(out.I + out.sigma_stat),
                     color='0.2', alpha=0.32, lw=0, label='Statistical error')
     ax.plot(w, floor(out.I), '-', lw=2.4, color='0.05',
-            label=r'continuum $a\to0$: $I_0 + c\,a^{2}$')
+            label=rf'continuum $a\to0$: ${CONT_SYMBOL} + c\,a^{{2}}$')
 
     ax.set_xlim(w.min(), w.max())
     ax.set_ylim(bottom=0)
-    ax.set_xlabel(r'Ioffe time $\omega$')
-    ax.set_ylabel(r'$\Delta\mathcal{I}_g(\omega)$')
-    ax.set_title(f'Continuum extrapolation of $I(\\omega)$, jackknife over configurations  '
+    ax.set_xlabel(XLABEL_NU)
+    ax.set_ylabel(YLABEL_I)
+    ax.set_title(f'Continuum extrapolation of $\\Delta\\mathfrak{{M}}_g(\\nu)$, jackknife over configurations  '
                  f'[{model}, {source}]', fontsize=10)
     ax.xaxis.set_minor_locator(MultipleLocator(1))
     ax.grid(alpha=0.25, lw=0.5)
@@ -213,8 +215,8 @@ def plot_model_sys(ms, model, alt, source, out_base):
     c_m, c_a = '0.05', '#8a3ffc'
     fig, ax = plt.subplots(figsize=(9, 6), dpi=330)
     ax.fill_between(w, floor(I - ms.sigma_model), floor(I + ms.sigma_model),
-                    facecolor='none', edgecolor='#eb6834', hatch='///', lw=0,
-                    label=f'model systematic $|I_0^{{{model}}} - I_0^{{{alt}}}|$')
+                    facecolor='none', edgecolor='#e69f00', hatch='///', lw=0,
+                    label=f'model systematic $|{CONT_SYMBOL}$({model}) $-$ ${CONT_SYMBOL}$({alt})$|$')
     ax.fill_between(w, floor(I - sm), floor(I + sm), color=c_m, alpha=0.25, lw=0,
                     label=f'{model} statistical error')
     ax.fill_between(w, floor(Ia - sa), floor(Ia + sa), color=c_a, alpha=0.18, lw=0,
@@ -224,9 +226,9 @@ def plot_model_sys(ms, model, alt, source, out_base):
 
     ax.set_xlim(w.min(), w.max())
     ax.set_ylim(bottom=0)
-    ax.set_xlabel(r'Ioffe time $\omega$')
-    ax.set_ylabel(r'$\Delta\mathcal{I}_g(\omega)$')
-    ax.set_title(f'Model systematic of the continuum $I(\\omega)$ ($a^2$ fit): '
+    ax.set_xlabel(XLABEL_NU)
+    ax.set_ylabel(YLABEL_I)
+    ax.set_title(f'Model systematic of the continuum $\\Delta\\mathfrak{{M}}_g(\\nu)$ ($a^2$ fit): '
                  f'{model} vs {alt}  [{source}]', fontsize=10)
     ax.xaxis.set_minor_locator(MultipleLocator(1))
     ax.grid(alpha=0.25, lw=0.5)

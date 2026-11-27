@@ -212,7 +212,7 @@ def plot_compare(names):
     data = load_real_data()
     fits = pd.read_csv(os.path.join(DATA_DIR, 'model_selection_fits.csv'))
     fms = sorted(data.FM.unique())
-    colors = ['#d62728', '#1f77b4', '#2ca02c', '#ff7f0e']
+    colors = ['#8a3ffc', '#1f77b4', '#2ca02c', '#ff7f0e']
 
     fig, axes = plt.subplots(2 * len(fms), len(P_SET), figsize=(4.2 * len(P_SET), 3.4 * 2 * len(fms)),
                              dpi=PLOT_DPI, squeeze=False,

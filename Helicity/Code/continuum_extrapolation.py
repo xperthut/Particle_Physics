@@ -36,12 +36,13 @@ import pandas as pd
 from matplotlib.ticker import MultipleLocator
 
 from test_error import best_model
+from plot_style import CONT_SYMBOL, XLABEL_NU, YLABEL_I, a_label
 
 FM_TO_A = 0.01                   # FM column is a in units of 0.01 fm
 W_DECIMALS = 1
 # validated categorical slots 1-3 (same as test_error.py's best-model plot),
 # with a line style each so the spacings are not told apart by colour alone
-COLORS = ['#2a78d6', '#eb6834', '#1baf7a']
+COLORS = ['#2a78d6', '#e69f00', '#009e73']
 STYLES = ['-', '--', '-.']
 
 
@@ -75,20 +76,20 @@ def plot(omega, fms, a, I, I0_a2, I0_a, out_base):
     fig, ax = plt.subplots(figsize=(9, 6), dpi=330)
     for k, (fm, av) in enumerate(zip(fms, a)):
         ax.plot(omega, I[:, k], STYLES[k % len(STYLES)], lw=1.6,
-                color=COLORS[k % len(COLORS)], label=f'$a={av:.2f}$ fm (FM={fm})')
+                color=COLORS[k % len(COLORS)], label=a_label(fm))
 
     lo = np.clip(np.minimum(I0_a2, I0_a), 0.0, None)
     hi = np.clip(np.maximum(I0_a2, I0_a), 0.0, None)
     ax.fill_between(omega, lo, hi, color='0.55', alpha=0.25, lw=0,
                     label=r'$a$ vs $a^{2}$ systematic band')
     ax.plot(omega, np.clip(I0_a2, 0.0, None), '-', lw=2.4, color='0.1',
-            label=r'continuum $a\to 0$ (fit $I_0 + c_2 a^{2}$)')
+            label=rf'continuum $a\to 0$ (fit ${CONT_SYMBOL} + c_2 a^{{2}}$)')
 
     ax.set_xlim(omega.min(), omega.max())
     ax.set_ylim(bottom=0)
-    ax.set_xlabel(r'Ioffe time $\omega$')
-    ax.set_ylabel(r'$\Delta\mathcal{I}_g(\omega)$')
-    ax.set_title(r'Continuum extrapolation of $I(\omega)$')
+    ax.set_xlabel(XLABEL_NU)
+    ax.set_ylabel(YLABEL_I)
+    ax.set_title(r'Continuum extrapolation of $\Delta\mathfrak{M}_g(\nu)$')
     ax.xaxis.set_minor_locator(MultipleLocator(1))
     ax.grid(alpha=0.25, lw=0.5)
     for side in ('top', 'right'):

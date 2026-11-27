@@ -88,7 +88,7 @@ FM_TO_A = {9: 0.0888, 12: 0.1207, 15: 0.151}     # fm, from the rpitd file heade
 W_DECIMALS = 1
 FORMS = ('a', 'a2', 'a_z')
 FORM_LABEL = {'a': r'$O(a)$', 'a2': r'$O(a^2)$', 'a_z': r'$O(a/z)$'}
-COLORS = ['#2a78d6', '#eb6834', '#1baf7a']
+COLORS = ['#2a78d6', '#e69f00', '#009e73']
 STYLES = ['-', '--', '-.']
 
 
@@ -345,8 +345,8 @@ def plot(out, fms, a, w_form, weighting, w_real, model, band, out_base):
     ax.set_xlim(w.min(), w.max())
     ax.set_ylim(bottom=0)
     ax.set_xlabel(r'Ioffe time $\omega$')
-    ax.set_ylabel(r'$\Delta\mathcal{I}_g(\omega)$')
-    ax.set_title(f'Continuum limit on $M(\\omega,P,a)$, then $I(\\omega)$  [{model}, no Exp feature]\n'
+    ax.set_ylabel(r'$\Delta\mathfrak{M}_g(\omega)$')
+    ax.set_title(f'Continuum limit on $M(\\omega,P,a)$, then $\\Delta\\mathfrak{{M}}_g(\\omega)$  [{model}, no Exp feature]\n'
                  f'band: {band}', fontsize=10)
     ax.xaxis.set_minor_locator(MultipleLocator(1))
     ax.grid(alpha=0.25, lw=0.5)
